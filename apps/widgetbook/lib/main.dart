@@ -3,11 +3,16 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 
+import 'use_cases/atoms_use_cases.dart';
+import 'use_cases/features_use_cases.dart';
+import 'use_cases/molecules_use_cases.dart';
+import 'use_cases/tokens_use_cases.dart';
+
 void main() {
   runApp(const WidgetbookApp());
 }
 
-/// Root Widgetbook catalog app for the design_system package (Phase 1 skeleton).
+/// Root Widgetbook catalog app for the `design_system` package.
 class WidgetbookApp extends StatelessWidget {
   const WidgetbookApp({super.key});
 
@@ -15,31 +20,35 @@ class WidgetbookApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return Widgetbook.material(
       directories: [
-        WidgetbookComponent(
-          name: 'AdventDoorPlaceholder',
-          useCases: [
-            WidgetbookUseCase(
-              name: 'default',
-              builder: (context) => const Center(
-                child: AdventDoorPlaceholder(),
-              ),
-            ),
+        buildTokensFolder(),
+        WidgetbookFolder(
+          name: '02_Components',
+          children: [
+            buildAtomsFolder(),
+            buildMoleculesFolder(),
           ],
         ),
+        buildFeaturesFolder(),
       ],
       addons: [
         MaterialThemeAddon(
           themes: [
             WidgetbookTheme(
-              name: 'Light',
-              data: ThemeData(
-                colorScheme: ColorScheme.fromSeed(
-                  seedColor: const Color(0xFFB71C1C),
-                ),
-                extensions: [AdventTheme.light()],
-              ),
+              name: 'Advent Night (Default)',
+              data: AdventTheme.themeData(),
             ),
           ],
+        ),
+        ViewportAddon([
+          Viewports.none,
+          IosViewports.iPhone13,
+          AndroidViewports.samsungGalaxyS20,
+          MacosViewports.macbookPro,
+        ]),
+        TextScaleAddon(
+          min: 0.85,
+          max: 2.0,
+          initialScale: 1.0,
         ),
       ],
     );
