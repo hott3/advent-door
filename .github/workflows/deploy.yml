@@ -1,0 +1,80 @@
+name: Analyze, Test, and Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install workspace dependencies
+        run: flutter pub get
+
+      - name: Analyze packages/design_system
+        working-directory: packages/design_system
+        run: flutter analyze
+
+      - name: Analyze apps/app
+        working-directory: apps/app
+        run: flutter analyze
+
+      - name: Analyze apps/widgetbook
+        working-directory: apps/widgetbook
+        run: flutter analyze
+
+      - name: Test packages/design_system
+        working-directory: packages/design_system
+        run: flutter test
+
+      - name: Test apps/app
+        working-directory: apps/app
+        run: flutter test
+
+      - name: Build Web (apps/app)
+        working-directory: apps/app
+        run: flutter build web --release --base-href "/advent-door/"
+
+      - name: Build Web (apps/widgetbook)
+        working-directory: apps/widgetbook
+        run: flutter build web --release --base-href "/advent-door/widgetbook/"
+
+      - name: Assemble GitHub Pages artifact
+        run: |
+          rm -rf dist
+          mkdir -p dist/widgetbook
+          cp -r apps/app/build/web/* dist/
+          cp -r apps/widgetbook/build/web/* dist/widgetbook/
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
