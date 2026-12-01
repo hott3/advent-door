@@ -333,4 +333,74 @@ void main() {
       },
     );
   });
+
+  group('PwaInstallDialog', () {
+    testWidgets(
+      'shows install button and triggers onInstall and onClose when nativePrompt',
+      (tester) async {
+        // Given
+        var installed = false;
+        var closeCount = 0;
+
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            PwaInstallDialog(
+              mode: PwaInstallGuideMode.nativePrompt,
+              onInstall: () => installed = true,
+              onClose: () => closeCount++,
+            ),
+          ),
+        );
+
+        // Then
+        expect(find.text('ホーム画面に追加しませんか？'), findsOneWidget);
+        expect(find.text('ホーム画面に追加'), findsOneWidget);
+        expect(find.text('あとで'), findsOneWidget);
+        expect(find.textContaining('引き継がれません'), findsNothing);
+
+        // When
+        await tester.tap(find.text('ホーム画面に追加'));
+        await tester.tap(find.text('あとで'));
+        await tester.tap(find.byIcon(Icons.close_rounded));
+        await tester.pump();
+
+        // Then
+        expect(installed, isTrue);
+        expect(closeCount, 2);
+      },
+    );
+
+    testWidgets(
+      'shows iOS steps, hides install button, and triggers onClose when iosSafariGuide',
+      (tester) async {
+        // Given
+        var closeCount = 0;
+
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            PwaInstallDialog(
+              mode: PwaInstallGuideMode.iosSafariGuide,
+              onClose: () => closeCount++,
+            ),
+          ),
+        );
+
+        // Then
+        expect(find.text('ホーム画面に追加しませんか？'), findsOneWidget);
+        expect(find.text('1. 画面下部の共有アイコンをタップ'), findsOneWidget);
+        expect(find.text('2. 「ホーム画面に追加」を選択'), findsOneWidget);
+        expect(find.textContaining('引き継がれません'), findsOneWidget);
+        expect(find.text('ホーム画面に追加'), findsNothing);
+        expect(find.text('あとで'), findsNothing);
+
+        // When
+        await tester.tap(find.text('閉じる'));
+        await tester.tap(find.byIcon(Icons.close_rounded));
+        await tester.pump();
+
+        // Then
+        expect(closeCount, 2);
+      },
+    );
+  });
 }

@@ -241,6 +241,34 @@ WidgetbookFolder buildMoleculesFolder() {
           ),
         ],
       ),
+      WidgetbookComponent(
+        name: 'PwaInstallDialog',
+        useCases: [
+          WidgetbookUseCase(
+            name: 'pwa-install-dialog-native_prompt',
+            builder: (context) {
+              return Center(
+                child: PwaInstallDialog(
+                  mode: PwaInstallGuideMode.nativePrompt,
+                  onInstall: () {},
+                  onClose: () {},
+                ),
+              );
+            },
+          ),
+          WidgetbookUseCase(
+            name: 'pwa-install-dialog-ios_safari',
+            builder: (context) {
+              return Center(
+                child: PwaInstallDialog(
+                  mode: PwaInstallGuideMode.iosSafariGuide,
+                  onClose: () {},
+                ),
+              );
+            },
+          ),
+        ],
+      ),
     ],
   );
 }

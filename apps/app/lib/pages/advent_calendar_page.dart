@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:advent_door/models/advent_day_status.dart';
+import 'package:advent_door/services/pwa_install_service.dart';
 import 'package:advent_door/view_models/advent_calendar_view_model.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
@@ -38,6 +39,14 @@ class AdventCalendarPage extends StatelessWidget {
                 totalCount: AdventCalendarViewModel.totalDays,
                 onDoorTap: (item) => unawaited(_openEntryDialog(context, item)),
                 onShareTap: () => unawaited(_openShareSheet(context)),
+                headerTrailing: viewModel.canShowPwaInstall
+                    ? IconButton(
+                        onPressed: () =>
+                            unawaited(_openPwaInstallDialog(context)),
+                        icon: const Icon(Icons.add_to_home_screen_rounded),
+                        tooltip: 'ホーム画面に追加',
+                      )
+                    : null,
               ),
             ),
           ],
@@ -78,7 +87,8 @@ class AdventCalendarPage extends StatelessWidget {
           item: item,
           onSave: (url, {title, memo}) => unawaited(
             _handleSaveEntry(
-              dialogContext,
+              pageContext: context,
+              dialogContext: dialogContext,
               day: item.day,
               url: url,
               title: title,
@@ -96,8 +106,9 @@ class AdventCalendarPage extends StatelessWidget {
     );
   }
 
-  Future<void> _handleSaveEntry(
-    BuildContext dialogContext, {
+  Future<void> _handleSaveEntry({
+    required BuildContext pageContext,
+    required BuildContext dialogContext,
     required int day,
     required String url,
     String? title,
@@ -110,6 +121,47 @@ class AdventCalendarPage extends StatelessWidget {
       memo: memo,
     );
     if (saved && dialogContext.mounted) {
+      Navigator.of(dialogContext).pop();
+    }
+    if (saved && viewModel.pendingAutoPwaPrompt && pageContext.mounted) {
+      await viewModel.consumeAutoPwaPrompt();
+      if (pageContext.mounted) {
+        await _openPwaInstallDialog(pageContext);
+      }
+    }
+  }
+
+  Future<void> _openPwaInstallDialog(BuildContext context) async {
+    final guideMode = switch (viewModel.pwaInstallMode) {
+      PwaInstallMode.nativePrompt => PwaInstallGuideMode.nativePrompt,
+      PwaInstallMode.iosSafari => PwaInstallGuideMode.iosSafariGuide,
+      PwaInstallMode.unsupported => null,
+    };
+    if (guideMode == null) {
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return PwaInstallDialog(
+          mode: guideMode,
+          onInstall: guideMode == PwaInstallGuideMode.nativePrompt
+              ? () => unawaited(_handlePwaInstall(dialogContext))
+              : null,
+          onClose: () {
+            if (dialogContext.mounted) {
+              Navigator.of(dialogContext).pop();
+            }
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _handlePwaInstall(BuildContext dialogContext) async {
+    await viewModel.requestPwaInstall();
+    if (dialogContext.mounted) {
       Navigator.of(dialogContext).pop();
     }
   }
