@@ -8,6 +8,7 @@ export 'components/atoms/door_frame.dart';
 export 'components/atoms/ornament_icon.dart';
 export 'components/molecules/advent_door_cell.dart';
 export 'components/molecules/entry_dialog.dart';
+export 'components/molecules/pwa_install_dialog.dart';
 export 'components/molecules/share_sheet.dart';
 export 'models/advent_door_ui_state.dart';
 export 'theme/advent_theme.dart';

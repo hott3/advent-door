@@ -12,7 +12,7 @@ Widgetbook の左ナビゲーションはデザインシステムの階層と一
    - `Colors` / `Spacing` / `Radii` など、`ThemeExtension`（`AdventTheme`）として定義されたセマンティックトークンの一覧プレビュー。
 2. **`02_Components`**
    - **`02_Components/Atoms`**: `DayBadge`, `OrnamentIcon`, `DoorFrame`
-   - **`02_Components/Molecules`**: `AdventDoorCell`, `EntryDialog`, `ShareSheet`
+   - **`02_Components/Molecules`**: `AdventDoorCell`, `EntryDialog`, `ShareSheet`, `PwaInstallDialog`
 3. **`03_Features`**
    - **`03_Features/AdventCalendar`**: アプリ固有ロジックに依存しない Pure View（`AdventCalendarView`）の画面状態バリエーション。
 
@@ -40,6 +40,8 @@ Widgetbook の左ナビゲーションはデザインシステムの階層と一
 | `02_Components/Molecules` | `EntryDialog` | `entry-dialog-today_saved` | 登録済み（タイトル/メモ編集・削除・Xシェア導線） |
 | `02_Components/Molecules` | `EntryDialog` | `entry-dialog-past_readonly` | 未開放過去日 / 未来日の閲覧専用メッセージ |
 | `02_Components/Molecules` | `ShareSheet` | `share-sheet-default` | Markdown コピー / X 投稿の 2 分岐シート |
+| `02_Components/Molecules` | `PwaInstallDialog` | `pwa-install-dialog-native_prompt` | ネイティブ PWA インストールプロンプト |
+| `02_Components/Molecules` | `PwaInstallDialog` | `pwa-install-dialog-ios_safari` | iOS Safari 向けホーム画面追加 2 ステップ案内 |
 | `03_Features/AdventCalendar` | `AdventCalendarView` | `advent-calendar-initial` | 初期状態（Empty: 0 / 25 日） |
 | `03_Features/AdventCalendar` | `AdventCalendarView` | `advent-calendar-in_progress` | 進行中（Partial: 一部開封・当日あり） |
 | `03_Features/AdventCalendar` | `AdventCalendarView` | `advent-calendar-completed` | 完了状態（Ideal: 全 25 日開放） |

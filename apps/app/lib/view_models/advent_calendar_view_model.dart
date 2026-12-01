@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:advent_door/models/advent_day_status.dart';
 import 'package:advent_door/models/advent_entry.dart';
 import 'package:advent_door/repositories/advent_repository.dart';
+import 'package:advent_door/services/pwa_install_service.dart';
 import 'package:flutter/foundation.dart';
 
 /// Immutable presentation state for a single Advent calendar day (1..25).
@@ -26,18 +29,32 @@ class AdventDayCellState {
 class AdventCalendarViewModel extends ChangeNotifier {
   AdventCalendarViewModel({
     required AdventRepository repository,
-  }) : _repository = repository;
+    PwaInstallService? pwaInstallService,
+  })  : _repository = repository,
+        _pwaInstallService = pwaInstallService ?? createPwaInstallService() {
+    _pwaModeSubscription = _pwaInstallService.modeChanges.listen((_) {
+      notifyListeners();
+    });
+  }
 
   static const int totalDays = 25;
 
   final AdventRepository _repository;
+  final PwaInstallService _pwaInstallService;
+  StreamSubscription<PwaInstallMode>? _pwaModeSubscription;
 
   AdventStorageData _data = const AdventStorageData();
   bool _isLoading = false;
   String? _errorMessage;
+  bool _pendingAutoPwaPrompt = false;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  PwaInstallMode get pwaInstallMode => _pwaInstallService.mode;
+  bool get canShowPwaInstall => pwaInstallMode != PwaInstallMode.unsupported;
+  bool get hasShownPwaPrompt => _data.hasShownPwaPrompt;
+  bool get pendingAutoPwaPrompt => _pendingAutoPwaPrompt;
 
   DateTime get effectiveDate => _repository.getEffectiveDate();
   DateTime? get debugDate => _repository.debugDate;
@@ -123,6 +140,7 @@ class AdventCalendarViewModel extends ChangeNotifier {
       return false;
     }
 
+    final isFirstEntry = _data.entries.isEmpty;
     final dateKey = formatAdventDateKey(year: today.year, day: day);
     final normalizedTitle = _normalizeOptionalText(title);
     final normalizedMemo = _normalizeOptionalText(memo);
@@ -140,8 +158,31 @@ class AdventCalendarViewModel extends ChangeNotifier {
 
     await _repository.saveData(updatedData);
     _data = updatedData;
+    if (isFirstEntry && !_data.hasShownPwaPrompt && canShowPwaInstall) {
+      _pendingAutoPwaPrompt = true;
+    }
     notifyListeners();
     return true;
+  }
+
+  /// Marks the automatic post-registration PWA prompt as consumed and
+  /// persists `hasShownPwaPrompt: true`.
+  Future<void> consumeAutoPwaPrompt() async {
+    _pendingAutoPwaPrompt = false;
+    if (!_data.hasShownPwaPrompt) {
+      final updatedData = _data.copyWith(hasShownPwaPrompt: true);
+      await _repository.saveData(updatedData);
+      _data = updatedData;
+    }
+    notifyListeners();
+  }
+
+  /// Triggers the native browser PWA install prompt when supported.
+  Future<bool> requestPwaInstall() async {
+    if (pwaInstallMode != PwaInstallMode.nativePrompt) {
+      return false;
+    }
+    return _pwaInstallService.promptInstall();
   }
 
   /// Deletes the entry for [day].
@@ -213,5 +254,12 @@ class AdventCalendarViewModel extends ChangeNotifier {
     }
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
+  }
+
+  @override
+  void dispose() {
+    unawaited(_pwaModeSubscription?.cancel());
+    _pwaInstallService.dispose();
+    super.dispose();
   }
 }

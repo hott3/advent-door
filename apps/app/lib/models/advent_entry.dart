@@ -78,6 +78,7 @@ class AdventStorageData {
   const AdventStorageData({
     this.version = currentVersion,
     this.entries = const <String, AdventEntry>{},
+    this.hasShownPwaPrompt = false,
   });
 
   factory AdventStorageData.fromJson(Map<String, dynamic> json) {
@@ -96,6 +97,7 @@ class AdventStorageData {
     return AdventStorageData(
       version: version,
       entries: Map<String, AdventEntry>.unmodifiable(parsedEntries),
+      hasShownPwaPrompt: (json['hasShownPwaPrompt'] as bool?) ?? false,
     );
   }
 
@@ -103,6 +105,7 @@ class AdventStorageData {
 
   final int version;
   final Map<String, AdventEntry> entries;
+  final bool hasShownPwaPrompt;
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
@@ -110,18 +113,21 @@ class AdventStorageData {
       'entries': entries.map(
         (key, value) => MapEntry<String, dynamic>(key, value.toJson()),
       ),
+      'hasShownPwaPrompt': hasShownPwaPrompt,
     };
   }
 
   AdventStorageData copyWith({
     int? version,
     Map<String, AdventEntry>? entries,
+    bool? hasShownPwaPrompt,
   }) {
     return AdventStorageData(
       version: version ?? this.version,
       entries: entries != null
           ? Map<String, AdventEntry>.unmodifiable(entries)
           : this.entries,
+      hasShownPwaPrompt: hasShownPwaPrompt ?? this.hasShownPwaPrompt,
     );
   }
 
@@ -132,9 +138,14 @@ class AdventStorageData {
     }
     return other is AdventStorageData &&
         other.version == version &&
+        other.hasShownPwaPrompt == hasShownPwaPrompt &&
         mapEquals(other.entries, entries);
   }
 
   @override
-  int get hashCode => Object.hash(version, Object.hashAll(entries.entries));
+  int get hashCode => Object.hash(
+        version,
+        hasShownPwaPrompt,
+        Object.hashAll(entries.entries),
+      );
 }

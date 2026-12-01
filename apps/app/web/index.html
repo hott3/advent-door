@@ -18,7 +18,8 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="「書く人」ではなく「読む人」のためのアドベントカレンダー">
+  <meta name="theme-color" content="#0F172A">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -35,14 +36,91 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="advent_door">
+  <meta name="apple-mobile-web-app-title" content="Advent Door">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>advent_door</title>
+  <title>Advent Door</title>
   <link rel="manifest" href="manifest.json">
+  <script>
+    (function () {
+      var deferredPrompt = null;
+      var installed = false;
+      var listeners = new Set();
+
+      function isIosSafari() {
+        var ua = navigator.userAgent || '';
+        var isIos =
+          /iphone|ipad|ipod/i.test(ua) ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        return isIos && /safari/i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua);
+      }
+
+      function getMode() {
+        if (
+          installed ||
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+          window.navigator.standalone === true
+        ) {
+          return 'unsupported';
+        }
+        if (deferredPrompt != null) {
+          return 'nativePrompt';
+        }
+        if (isIosSafari()) {
+          return 'iosSafari';
+        }
+        return 'unsupported';
+      }
+
+      function notify() {
+        var mode = getMode();
+        listeners.forEach(function (cb) {
+          try {
+            cb(mode);
+          } catch (_) {}
+        });
+      }
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        notify();
+      });
+
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        installed = true;
+        notify();
+      });
+
+      window.__adventPwa = {
+        getMode: getMode,
+        promptInstall: async function () {
+          if (!deferredPrompt) {
+            return false;
+          }
+          deferredPrompt.prompt();
+          var choice = await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          var accepted = Boolean(choice && choice.outcome === 'accepted');
+          if (accepted) {
+            installed = true;
+          }
+          notify();
+          return accepted;
+        },
+        subscribe: function (cb) {
+          listeners.add(cb);
+          return function () {
+            listeners.delete(cb);
+          };
+        }
+      };
+    })();
+  </script>
 </head>
 <body>
   <!--

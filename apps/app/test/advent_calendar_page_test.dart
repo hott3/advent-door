@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:advent_door/main.dart';
 import 'package:advent_door/models/advent_entry.dart';
 import 'package:advent_door/repositories/advent_repository.dart';
 import 'package:advent_door/services/advent_clock.dart';
 import 'package:advent_door/services/advent_storage.dart';
+import 'package:advent_door/services/pwa_install_service.dart';
 import 'package:advent_door/view_models/advent_calendar_view_model.dart';
 import 'package:design_system/design_system.dart';
 // ignore: deprecated_member_use
@@ -30,15 +33,46 @@ class _InMemoryAdventStorage implements AdventStorage {
   }
 }
 
+class _FakePwaInstallService implements PwaInstallService {
+  _FakePwaInstallService({
+    this.mode = PwaInstallMode.unsupported,
+  });
+
+  @override
+  final PwaInstallMode mode;
+
+  int promptCallCount = 0;
+  final StreamController<PwaInstallMode> _controller =
+      StreamController<PwaInstallMode>.broadcast();
+
+  @override
+  Stream<PwaInstallMode> get modeChanges => _controller.stream;
+
+  @override
+  Future<bool> promptInstall() async {
+    promptCallCount++;
+    return true;
+  }
+
+  @override
+  void dispose() {
+    unawaited(_controller.close());
+  }
+}
+
 Future<AdventCalendarViewModel> _createLoadedViewModel({
   required DateTime now,
   AdventStorageData? initialData,
+  PwaInstallService? pwaInstallService,
 }) async {
   final repository = AdventRepository(
     clock: AdventClock(nowProvider: () => now),
     storage: _InMemoryAdventStorage(initialData),
   );
-  final viewModel = AdventCalendarViewModel(repository: repository);
+  final viewModel = AdventCalendarViewModel(
+    repository: repository,
+    pwaInstallService: pwaInstallService,
+  );
   await viewModel.load();
   return viewModel;
 }
@@ -230,6 +264,95 @@ void main() {
         expect(launchedUri?.host, 'twitter.com');
         expect(launchedUri?.path, '/intent/tweet');
         expect(launchedUri?.queryParameters['text'], contains('#AdventDoor'));
+      },
+    );
+
+    testWidgets(
+      'auto-shows PwaInstallDialog after first entry save and allows reopening via header button',
+      (tester) async {
+        // Given
+        tester.view.physicalSize = const Size(1280, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final pwaService = _FakePwaInstallService(
+          mode: PwaInstallMode.nativePrompt,
+        );
+        final viewModel = await _createLoadedViewModel(
+          now: DateTime(2026, 12, 5),
+          pwaInstallService: pwaService,
+        );
+        await tester.pumpWidget(AdventDoorApp(viewModel: viewModel));
+        await tester.pumpAndSettle();
+
+        expect(find.byTooltip('ホーム画面に追加'), findsOneWidget);
+
+        // When: first entry is saved
+        await tester.tap(find.text('5'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextField),
+          'https://example.com/day5',
+        );
+        await tester.pumpAndSettle();
+
+        // Then: PwaInstallDialog opens automatically
+        expect(find.byType(PwaInstallDialog), findsOneWidget);
+        expect(viewModel.hasShownPwaPrompt, isTrue);
+
+        // When: dismiss dialog and reopen via header button
+        await tester.tap(find.text('あとで'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PwaInstallDialog), findsNothing);
+
+        await tester.tap(find.byTooltip('ホーム画面に追加'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PwaInstallDialog), findsOneWidget);
+
+        // When: tap install button inside dialog
+        await tester.tap(find.text('ホーム画面に追加'));
+        await tester.pumpAndSettle();
+
+        // Then: promptInstall is invoked and dialog closes
+        expect(pwaService.promptCallCount, 1);
+        expect(find.byType(PwaInstallDialog), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'hides header PWA button and skips auto-prompt when unsupported',
+      (tester) async {
+        // Given
+        tester.view.physicalSize = const Size(1280, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final pwaService = _FakePwaInstallService(
+          mode: PwaInstallMode.unsupported,
+        );
+        final viewModel = await _createLoadedViewModel(
+          now: DateTime(2026, 12, 5),
+          pwaInstallService: pwaService,
+        );
+        await tester.pumpWidget(AdventDoorApp(viewModel: viewModel));
+        await tester.pumpAndSettle();
+
+        expect(find.byTooltip('ホーム画面に追加'), findsNothing);
+
+        // When: first entry is saved
+        await tester.tap(find.text('5'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextField),
+          'https://example.com/day5',
+        );
+        await tester.pumpAndSettle();
+
+        // Then: no PwaInstallDialog is shown
+        expect(find.byType(PwaInstallDialog), findsNothing);
+        expect(viewModel.hasShownPwaPrompt, isFalse);
       },
     );
   });

@@ -1,11 +1,11 @@
 {
-    "name": "advent_door",
-    "short_name": "advent_door",
+    "name": "Advent Door",
+    "short_name": "Advent Door",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0F172A",
+    "theme_color": "#0F172A",
+    "description": "「書く人」ではなく「読む人」のためのアドベントカレンダー",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
