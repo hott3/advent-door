@@ -6,6 +6,7 @@ import 'package:widgetbook/widgetbook.dart';
 import 'use_cases/atoms_use_cases.dart';
 import 'use_cases/features_use_cases.dart';
 import 'use_cases/molecules_use_cases.dart';
+import 'use_cases/styles_use_cases.dart';
 import 'use_cases/tokens_use_cases.dart';
 
 void main() {
@@ -13,6 +14,12 @@ void main() {
 }
 
 /// Root Widgetbook catalog app for the `design_system` package.
+///
+/// 4 層構造（デザイン 4 層と 1 対 1 対応）:
+/// 1. `01_Tokens`: Material 3 ColorScheme / AdventColors / Spacing / Radii
+/// 2. `02_Styles`: Typography / Motion
+/// 3. `03_Components`: Atoms / Molecules
+/// 4. `04_Features`: 画面単位の Pure View
 class WidgetbookApp extends StatelessWidget {
   const WidgetbookApp({super.key});
 
@@ -21,8 +28,9 @@ class WidgetbookApp extends StatelessWidget {
     return Widgetbook.material(
       directories: [
         buildTokensFolder(),
+        buildStylesFolder(),
         WidgetbookFolder(
-          name: '02_Components',
+          name: '03_Components',
           children: [
             buildAtomsFolder(),
             buildMoleculesFolder(),
@@ -34,8 +42,12 @@ class WidgetbookApp extends StatelessWidget {
         MaterialThemeAddon(
           themes: [
             WidgetbookTheme(
-              name: 'Advent Night (Default)',
-              data: AdventTheme.themeData(),
+              name: 'Winter Craft Light (Ivory Snow)',
+              data: AdventTheme.lightThemeData(),
+            ),
+            WidgetbookTheme(
+              name: 'Winter Craft Dark (Evergreen Night)',
+              data: AdventTheme.darkThemeData(),
             ),
           ],
         ),
