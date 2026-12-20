@@ -5,6 +5,8 @@ import '../../models/advent_door_ui_state.dart';
 import '../../theme/advent_theme.dart';
 
 /// Displays a Christmas ornament icon reflecting the 5 [AdventDoorStatus] states.
+///
+/// Stitch 対応: オーナメント状態アイコン（登録済み: ゴールド星 / 今日: クランベリーギフト / ロック: 鍵）
 class OrnamentIcon extends StatelessWidget {
   const OrnamentIcon({
     super.key,
@@ -17,32 +19,34 @@ class OrnamentIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).adventColors;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final colors = theme.adventColors;
 
     final (IconData icon, Color iconColor, Color? glowColor) = switch (status) {
       AdventDoorStatus.todayUnopened => (
           Icons.card_giftcard_rounded,
-          colors.ornamentGlow,
-          colors.doorTodayHighlight.withValues(alpha: 0.25),
+          cs.secondary,
+          cs.secondaryContainer.withValues(alpha: 0.22),
         ),
       AdventDoorStatus.todayRegistered => (
           Icons.auto_awesome_rounded,
-          colors.ornamentGlow,
-          colors.ornamentGlow.withValues(alpha: 0.22),
+          colors.starlight,
+          colors.ornamentGold.withValues(alpha: 0.28),
         ),
       AdventDoorStatus.pastRegistered => (
           Icons.star_rounded,
-          colors.ornamentGlow,
-          colors.ornamentGlow.withValues(alpha: 0.16),
+          colors.ornamentGold,
+          colors.ornamentGold.withValues(alpha: 0.20),
         ),
       AdventDoorStatus.pastEmpty => (
           Icons.circle_outlined,
-          colors.ornamentMuted,
+          cs.outline,
           null,
         ),
       AdventDoorStatus.futureLocked => (
           Icons.lock_outline_rounded,
-          colors.ornamentMuted,
+          cs.outline,
           null,
         ),
     };

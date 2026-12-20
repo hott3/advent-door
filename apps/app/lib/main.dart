@@ -25,24 +25,50 @@ Future<void> main() async {
 }
 
 /// Root widget for the advent-door production app.
-class AdventDoorApp extends StatelessWidget {
+class AdventDoorApp extends StatefulWidget {
   const AdventDoorApp({
     super.key,
     required this.viewModel,
     this.onLaunchUri,
+    this.initialThemeMode = ThemeMode.light,
   });
 
   final AdventCalendarViewModel viewModel;
   final Future<bool> Function(Uri uri)? onLaunchUri;
+  final ThemeMode initialThemeMode;
+
+  @override
+  State<AdventDoorApp> createState() => _AdventDoorAppState();
+}
+
+class _AdventDoorAppState extends State<AdventDoorApp> {
+  late ThemeMode _themeMode;
+
+  @override
+  void initState() {
+    super.initState();
+    _themeMode = widget.initialThemeMode;
+  }
+
+  void _toggleThemeMode() {
+    setState(() {
+      _themeMode =
+          _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'advent-door',
-      theme: AdventTheme.themeData(),
+      theme: AdventTheme.lightThemeData(),
+      darkTheme: AdventTheme.darkThemeData(),
+      themeMode: _themeMode,
       home: AdventCalendarPage(
-        viewModel: viewModel,
-        onLaunchUri: onLaunchUri,
+        viewModel: widget.viewModel,
+        onLaunchUri: widget.onLaunchUri,
+        isDarkMode: _themeMode == ThemeMode.dark,
+        onToggleTheme: _toggleThemeMode,
       ),
     );
   }

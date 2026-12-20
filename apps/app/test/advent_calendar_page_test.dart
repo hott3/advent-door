@@ -78,12 +78,12 @@ Future<AdventCalendarViewModel> _createLoadedViewModel({
 }
 
 void main() {
-  group('AdventCalendarPage integration', () {
+  group('AdventCalendarPage integration (Stitch 1:1 UI)', () {
     testWidgets(
-      'renders all 25 doors and initial 0 / 25 progress count',
+      'renders all 25 ornament doors, DayInspectorCard, and initial 0 / 25 progress',
       (tester) async {
         // Given
-        tester.view.physicalSize = const Size(1280, 1200);
+        tester.view.physicalSize = const Size(1280, 1400);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -98,15 +98,17 @@ void main() {
 
         // Then
         expect(find.byType(AdventDoorCell), findsNWidgets(25));
-        expect(find.text('0 / 25 日オープン'), findsOneWidget);
+        expect(find.byType(DayInspectorCard), findsOneWidget);
+        expect(find.text('0 / 25'), findsOneWidget);
+        expect(find.text('DAY 05'), findsOneWidget);
       },
     );
 
     testWidgets(
-      'auto-saves immediately on paste/input for today unopened door and updates progress to 1 / 25',
+      'saves today entry via inline DayInspectorCard and updates progress to 1 / 25',
       (tester) async {
         // Given
-        tester.view.physicalSize = const Size(1280, 1200);
+        tester.view.physicalSize = const Size(1280, 1400);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -118,29 +120,24 @@ void main() {
         await tester.pumpAndSettle();
 
         // When
-        await tester.tap(find.text('5'));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(EntryDialog), findsOneWidget);
-        await tester.enterText(
-          find.byType(TextField),
-          'https://example.com/day5',
-        );
+        final fields = find.byType(TextField);
+        await tester.enterText(fields.at(0), 'https://example.com/day5');
+        await tester.tap(find.text('この日の記事を登録する'));
         await tester.pumpAndSettle();
 
         // Then
-        expect(find.byType(EntryDialog), findsNothing);
-        expect(find.text('1 / 25 日オープン'), findsOneWidget);
+        expect(find.text('1 / 25'), findsOneWidget);
         expect(viewModel.completedCount, 1);
         expect(viewModel.days[4].entry?.url, 'https://example.com/day5');
+        expect(find.text('内容を編集する'), findsOneWidget);
       },
     );
 
     testWidgets(
-      'shows read-only notice when tapping a past empty door',
+      'switches inline DayInspectorCard to read-only notice when tapping a past empty door',
       (tester) async {
         // Given
-        tester.view.physicalSize = const Size(1280, 1200);
+        tester.view.physicalSize = const Size(1280, 1400);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -151,17 +148,13 @@ void main() {
         await tester.pumpWidget(AdventDoorApp(viewModel: viewModel));
         await tester.pumpAndSettle();
 
-        // When
-        await tester.tap(find.text('2'));
+        // When: tap day 2 ornament cell (index 1)
+        await tester.tap(find.byType(AdventDoorCell).at(1));
         await tester.pumpAndSettle();
 
         // Then
-        expect(find.byType(EntryDialog), findsOneWidget);
-        expect(find.text('12月2日は未開放のまま過ぎました'), findsOneWidget);
-        expect(
-          find.text('その日だけの読書体験を大切にするため、後から埋め戻すことはできません。'),
-          findsOneWidget,
-        );
+        expect(find.text('DAY 02'), findsOneWidget);
+        expect(find.text('12月2日は未登録のまま過ぎました。'), findsOneWidget);
         expect(find.byType(TextField), findsNothing);
       },
     );
@@ -170,7 +163,7 @@ void main() {
       'opens ShareSheet on share tap and shows SnackBar after copying Markdown',
       (tester) async {
         // Given
-        tester.view.physicalSize = const Size(1280, 1200);
+        tester.view.physicalSize = const Size(1280, 1400);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -205,7 +198,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // When
-        await tester.tap(find.text('シェア'));
+        await tester.tap(find.byTooltip('シェア'));
         await tester.pumpAndSettle();
 
         expect(find.byType(ShareSheet), findsOneWidget);
@@ -225,7 +218,7 @@ void main() {
       'launches X share intent URI when tapping share to X in ShareSheet',
       (tester) async {
         // Given
-        tester.view.physicalSize = const Size(1280, 1200);
+        tester.view.physicalSize = const Size(1280, 1400);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -254,7 +247,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // When
-        await tester.tap(find.text('シェア'));
+        await tester.tap(find.byTooltip('シェア'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('今日の記録をXに投稿'));
         await tester.pumpAndSettle();
@@ -271,7 +264,7 @@ void main() {
       'auto-shows PwaInstallDialog after first entry save and allows reopening via header button',
       (tester) async {
         // Given
-        tester.view.physicalSize = const Size(1280, 1200);
+        tester.view.physicalSize = const Size(1280, 1400);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -288,13 +281,10 @@ void main() {
 
         expect(find.byTooltip('ホーム画面に追加'), findsOneWidget);
 
-        // When: first entry is saved
-        await tester.tap(find.text('5'));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byType(TextField),
-          'https://example.com/day5',
-        );
+        // When: first entry is saved via inline DayInspectorCard
+        final fields = find.byType(TextField);
+        await tester.enterText(fields.at(0), 'https://example.com/day5');
+        await tester.tap(find.text('この日の記事を登録する'));
         await tester.pumpAndSettle();
 
         // Then: PwaInstallDialog opens automatically
@@ -324,7 +314,7 @@ void main() {
       'hides header PWA button and skips auto-prompt when unsupported',
       (tester) async {
         // Given
-        tester.view.physicalSize = const Size(1280, 1200);
+        tester.view.physicalSize = const Size(1280, 1400);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -342,12 +332,9 @@ void main() {
         expect(find.byTooltip('ホーム画面に追加'), findsNothing);
 
         // When: first entry is saved
-        await tester.tap(find.text('5'));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byType(TextField),
-          'https://example.com/day5',
-        );
+        final fields = find.byType(TextField);
+        await tester.enterText(fields.at(0), 'https://example.com/day5');
+        await tester.tap(find.text('この日の記事を登録する'));
         await tester.pumpAndSettle();
 
         // Then: no PwaInstallDialog is shown

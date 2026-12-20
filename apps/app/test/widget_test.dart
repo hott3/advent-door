@@ -33,7 +33,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Then
-    expect(find.text('Advent Door'), findsOneWidget);
-    expect(find.text('0 / 25 日オープン'), findsOneWidget);
+    expect(find.text('アドベントカレンダー'), findsOneWidget);
+    expect(find.text('0 / 25'), findsOneWidget);
   });
 }

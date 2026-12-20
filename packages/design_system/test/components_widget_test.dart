@@ -403,4 +403,47 @@ void main() {
       },
     );
   });
+
+  group('DayInspectorCard', () {
+    testWidgets('submits article URL and memo when todayUnopened', (
+      tester,
+    ) async {
+      // Given
+      String? savedUrl;
+      String? savedTitle;
+      String? savedMemo;
+      const item = AdventDoorItem(
+        day: 5,
+        dateKey: '2026-12-05',
+        status: AdventDoorStatus.todayUnopened,
+      );
+
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          DayInspectorCard(
+            item: item,
+            onSave: (url, {title, memo}) {
+              savedUrl = url;
+              savedTitle = title;
+              savedMemo = memo;
+            },
+          ),
+        ),
+      );
+
+      // When
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'https://zenn.dev/example/5');
+      await tester.enterText(fields.at(1), 'Subgrid 実践');
+      await tester.enterText(fields.at(2), 'わかりやすかった');
+      await tester.tap(find.text('この日の記事を登録する'));
+      await tester.pump();
+
+      // Then
+      expect(find.text('DAY 05'), findsOneWidget);
+      expect(savedUrl, 'https://zenn.dev/example/5');
+      expect(savedTitle, 'Subgrid 実践');
+      expect(savedMemo, 'わかりやすかった');
+    });
+  });
 }

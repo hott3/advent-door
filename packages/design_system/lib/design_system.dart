@@ -5,8 +5,11 @@ import 'theme/advent_theme.dart';
 
 export 'components/atoms/day_badge.dart';
 export 'components/atoms/door_frame.dart';
+export 'components/atoms/ornament_bauble.dart';
 export 'components/atoms/ornament_icon.dart';
+export 'components/atoms/ornament_svg_data.dart';
 export 'components/molecules/advent_door_cell.dart';
+export 'components/molecules/day_inspector_card.dart';
 export 'components/molecules/entry_dialog.dart';
 export 'components/molecules/pwa_install_dialog.dart';
 export 'components/molecules/share_sheet.dart';

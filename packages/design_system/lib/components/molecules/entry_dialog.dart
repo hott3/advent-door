@@ -14,6 +14,9 @@ typedef EntrySaveCallback = void Function(
 });
 
 /// Modal dialog for viewing, quick-pasting, editing, or deleting a door entry.
+///
+/// Stitch 対応: `Card` (`card-action`) + `Input Field` (`input-field-icon` /
+/// `input-field-text`) + `Button` (`button-primary` / `button-secondary`)
 class EntryDialog extends StatefulWidget {
   const EntryDialog({
     super.key,
@@ -93,14 +96,17 @@ class _EntryDialogState extends State<EntryDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.adventColors;
+    final cs = theme.colorScheme;
     final spacing = theme.adventSpacing;
     final radii = theme.adventRadii;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Dialog(
-      backgroundColor: colors.doorClosedSurface,
+      backgroundColor:
+          isDark ? cs.surfaceContainer : cs.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radii.card),
+        borderRadius: BorderRadius.circular(radii.md),
+        side: BorderSide(color: cs.outlineVariant),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -122,11 +128,14 @@ class _EntryDialogState extends State<EntryDialog> {
                     IconButton(
                       onPressed: _handleClose,
                       tooltip: '閉じる',
-                      icon: Icon(Icons.close_rounded, color: colors.textMuted),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: cs.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
-                SizedBox(height: spacing.md),
+                SizedBox(height: spacing.gutterMd),
                 switch (widget.item.status) {
                   AdventDoorStatus.todayUnopened => _buildTodayEmpty(theme),
                   AdventDoorStatus.todayRegistered ||
@@ -145,7 +154,7 @@ class _EntryDialogState extends State<EntryDialog> {
   }
 
   Widget _buildTodayEmpty(ThemeData theme) {
-    final colors = theme.adventColors;
+    final cs = theme.colorScheme;
     final spacing = theme.adventSpacing;
 
     return Column(
@@ -154,27 +163,22 @@ class _EntryDialogState extends State<EntryDialog> {
       children: [
         Text(
           '12月${widget.item.day}日の記事をしまう',
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: colors.textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
+          style: theme.textTheme.titleMedium,
         ),
         SizedBox(height: spacing.xs),
         Text(
           'URL やテキストをペーストすると、完了ボタンなしで即保存されます。',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.textMuted,
-          ),
+          style: theme.textTheme.bodySmall,
         ),
         SizedBox(height: spacing.md),
         TextField(
           controller: _urlController,
           autofocus: true,
           onChanged: _handleQuickPasteChanged,
-          decoration: const InputDecoration(
-            labelText: '記事の URL / テキスト',
-            hintText: 'https://...',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: 'お気に入り記事のURL',
+            hintText: 'https://zenn.dev/...',
+            prefixIcon: Icon(Icons.link_rounded, color: cs.outline),
           ),
         ),
       ],
@@ -182,7 +186,7 @@ class _EntryDialogState extends State<EntryDialog> {
   }
 
   Widget _buildRegisteredEditor(ThemeData theme) {
-    final colors = theme.adventColors;
+    final cs = theme.colorScheme;
     final spacing = theme.adventSpacing;
 
     return Column(
@@ -191,37 +195,34 @@ class _EntryDialogState extends State<EntryDialog> {
       children: [
         Text(
           '12月${widget.item.day}日の記録',
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: colors.textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
+          style: theme.textTheme.titleMedium,
         ),
         SizedBox(height: spacing.md),
         TextField(
           controller: _urlController,
-          decoration: const InputDecoration(
-            labelText: 'URL / テキスト',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: 'お気に入り記事のURL',
+            prefixIcon: Icon(Icons.link_rounded, color: cs.outline),
           ),
         ),
-        SizedBox(height: spacing.sm),
+        SizedBox(height: spacing.gutterMd),
         TextField(
           controller: _titleController,
           decoration: const InputDecoration(
             labelText: 'タイトル（任意）',
-            border: OutlineInputBorder(),
           ),
         ),
-        SizedBox(height: spacing.sm),
+        SizedBox(height: spacing.gutterMd),
         TextField(
           controller: _memoController,
           maxLines: 3,
           decoration: const InputDecoration(
-            labelText: 'ひとことメモ（任意）',
-            border: OutlineInputBorder(),
+            labelText: 'ひとこと感想メモ（任意）',
           ),
         ),
         SizedBox(height: spacing.md),
+        Divider(color: cs.outlineVariant.withValues(alpha: 0.6), height: 1),
+        SizedBox(height: spacing.gutterMd),
         Wrap(
           spacing: spacing.sm,
           runSpacing: spacing.sm,
@@ -230,13 +231,14 @@ class _EntryDialogState extends State<EntryDialog> {
             if (widget.onDelete != null)
               TextButton.icon(
                 onPressed: widget.onDelete,
-                icon: const Icon(Icons.delete_outline_rounded),
+                style: TextButton.styleFrom(foregroundColor: cs.error),
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
                 label: const Text('削除'),
               ),
             if (widget.onShareToX != null)
               OutlinedButton.icon(
                 onPressed: widget.onShareToX,
-                icon: const Icon(Icons.share_rounded),
+                icon: const Icon(Icons.share_rounded, size: 18),
                 label: const Text('Xでシェア'),
               ),
             FilledButton(
@@ -250,7 +252,6 @@ class _EntryDialogState extends State<EntryDialog> {
   }
 
   Widget _buildReadOnlyNotice(ThemeData theme) {
-    final colors = theme.adventColors;
     final spacing = theme.adventSpacing;
     final isFuture = widget.item.status == AdventDoorStatus.futureLocked;
 
@@ -264,10 +265,7 @@ class _EntryDialogState extends State<EntryDialog> {
               ? '12月${widget.item.day}日の扉はまだ閉じられています'
               : '12月${widget.item.day}日は未開放のまま過ぎました',
           textAlign: TextAlign.center,
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: colors.textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
+          style: theme.textTheme.titleMedium,
         ),
         SizedBox(height: spacing.xs),
         Text(
@@ -275,9 +273,7 @@ class _EntryDialogState extends State<EntryDialog> {
               ? '当日になるのをお楽しみに。'
               : 'その日だけの読書体験を大切にするため、後から埋め戻すことはできません。',
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.textMuted,
-          ),
+          style: theme.textTheme.bodySmall,
         ),
         SizedBox(height: spacing.md),
         OutlinedButton(
