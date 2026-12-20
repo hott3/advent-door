@@ -91,5 +91,49 @@ void main() {
       expect(loaded.version, 1);
       expect(loaded.entries, isEmpty);
     });
+
+    test(
+      'preserves existing production advent_door_data_v1 JSON without loss',
+      () async {
+        const legacyProductionJson =
+            '{"version":1,"entries":{"2026-12-01":{"dateKey":"2026-12-01",'
+            '"url":"https://zenn.dev/example/articles/day1","title":"Day 1",'
+            '"memo":"Helpful"},"2026-12-05":{"dateKey":"2026-12-05",'
+            '"url":"https://example.com/day5"}}}';
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          SharedPreferencesAdventStorage.storageKey: legacyProductionJson,
+        });
+        const storage = SharedPreferencesAdventStorage();
+
+        final loaded = await storage.load();
+
+        expect(loaded.version, 1);
+        expect(loaded.entries.length, 2);
+        expect(loaded.entries['2026-12-01']?.title, 'Day 1');
+        expect(loaded.entries['2026-12-01']?.memo, 'Helpful');
+        expect(loaded.entries['2026-12-05']?.url, 'https://example.com/day5');
+        expect(loaded.entries['2026-12-05']?.title, isNull);
+
+        // Appending a new day entry must keep all existing v1 entries intact.
+        final updated = loaded.copyWith(
+          entries: <String, AdventEntry>{
+            ...loaded.entries,
+            '2026-12-20': const AdventEntry(
+              dateKey: '2026-12-20',
+              url: 'https://madeinhot.example/article1',
+              title: 'Widgetbook 共通言語',
+            ),
+          },
+        );
+        await storage.save(updated);
+        final reloaded = await storage.load();
+
+        expect(reloaded.version, 1);
+        expect(reloaded.entries.length, 3);
+        expect(reloaded.entries['2026-12-01'], loaded.entries['2026-12-01']);
+        expect(reloaded.entries['2026-12-05'], loaded.entries['2026-12-05']);
+        expect(reloaded.entries['2026-12-20']?.title, 'Widgetbook 共通言語');
+      },
+    );
   });
 }
