@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../../theme/advent_theme.dart';
 
-/// Animated door frame with micro-interaction and focus ring.
+/// Animated ornament door frame with Tonal Elevation (Light) / Liquid Glass
+/// (Dark) styling and micro-interaction tokens.
+///
+/// Stitch 対応: オーナメント型セル容器（`rounded-lg` 16px + 2px ゴールド/クランベリーリング）
 class DoorFrame extends StatelessWidget {
   const DoorFrame({
     super.key,
@@ -11,6 +14,7 @@ class DoorFrame extends StatelessWidget {
     required this.isToday,
     required this.isLocked,
     required this.child,
+    this.isSelected = false,
     this.onTap,
     this.semanticLabel,
   });
@@ -18,6 +22,7 @@ class DoorFrame extends StatelessWidget {
   final bool isOpen;
   final bool isToday;
   final bool isLocked;
+  final bool isSelected;
   final Widget child;
   final VoidCallback? onTap;
   final String? semanticLabel;
@@ -25,32 +30,39 @@ class DoorFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     final colors = theme.adventColors;
     final radii = theme.adventRadii;
     final spacing = theme.adventSpacing;
+    final motion = theme.adventMotion;
+    final isDark = theme.brightness == Brightness.dark;
 
     final Color backgroundColor;
     final Color borderColor;
     final double borderWidth;
 
     if (isOpen) {
-      backgroundColor = colors.doorOpenedSurface;
-      borderColor = isToday
-          ? colors.ornamentGlow
-          : colors.ornamentGlow.withValues(alpha: 0.45);
-      borderWidth = isToday ? 2 : 1.5;
+      backgroundColor = isDark ? cs.primaryContainer : cs.primary;
+      borderColor = (isToday || isSelected)
+          ? colors.ornamentGold
+          : colors.ornamentGold.withValues(alpha: 0.55);
+      borderWidth = (isToday || isSelected) ? 2 : 1.5;
     } else if (isToday) {
-      backgroundColor = colors.doorClosedSurface;
-      borderColor = colors.doorTodayHighlight;
+      backgroundColor = isDark
+          ? cs.surfaceContainerHigh.withValues(alpha: 0.85)
+          : cs.surfaceContainerLowest;
+      borderColor = isSelected ? colors.ornamentGold : cs.secondary;
       borderWidth = 2;
     } else if (isLocked) {
-      backgroundColor = colors.doorLockedSurface;
-      borderColor = colors.ornamentMuted.withValues(alpha: 0.4);
+      backgroundColor =
+          isDark ? cs.surfaceContainerLow : cs.surfaceContainerHigh;
+      borderColor = cs.outlineVariant.withValues(alpha: 0.7);
       borderWidth = 1;
     } else {
-      backgroundColor = colors.doorClosedSurface;
-      borderColor = colors.ornamentMuted.withValues(alpha: 0.5);
-      borderWidth = 1;
+      backgroundColor =
+          isDark ? cs.surfaceContainer : cs.surfaceContainerLowest;
+      borderColor = isSelected ? colors.ornamentGold : cs.outlineVariant;
+      borderWidth = isSelected ? 2 : 1;
     }
 
     final borderRadius = BorderRadius.circular(radii.door);
@@ -59,12 +71,12 @@ class DoorFrame extends StatelessWidget {
       button: onTap != null,
       label: semanticLabel,
       child: AnimatedScale(
-        scale: isToday && !isOpen ? 1.02 : 1.0,
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
+        scale: (isToday && !isOpen) || isSelected ? 1.02 : 1.0,
+        duration: motion.stateChange,
+        curve: motion.stateChangeCurve,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 280),
-          curve: Curves.easeOutCubic,
+          duration: motion.surfaceEnter,
+          curve: motion.surfaceEnterCurve,
           decoration: BoxDecoration(
             color: backgroundColor,
             borderRadius: borderRadius,
@@ -72,13 +84,13 @@ class DoorFrame extends StatelessWidget {
               color: borderColor,
               width: borderWidth,
             ),
-            boxShadow: isToday
+            boxShadow: (isToday || isSelected)
                 ? [
                     BoxShadow(
-                      color: (isOpen
-                              ? colors.ornamentGlow
-                              : colors.doorTodayHighlight)
-                          .withValues(alpha: 0.28),
+                      color: (isOpen || isSelected
+                              ? colors.ornamentGold
+                              : cs.secondary)
+                          .withValues(alpha: isDark ? 0.30 : 0.18),
                       blurRadius: 12,
                       spreadRadius: 1,
                     ),
@@ -91,8 +103,8 @@ class DoorFrame extends StatelessWidget {
             child: InkWell(
               onTap: onTap,
               borderRadius: borderRadius,
-              focusColor: colors.ornamentGlow.withValues(alpha: 0.18),
-              hoverColor: colors.textPrimary.withValues(alpha: 0.06),
+              focusColor: colors.ornamentGold.withValues(alpha: 0.18),
+              hoverColor: cs.onSurface.withValues(alpha: 0.05),
               child: Padding(
                 padding: EdgeInsets.all(spacing.sm),
                 child: child,

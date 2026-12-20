@@ -14,7 +14,7 @@ apps/widgetbook (advent_door_widgetbook) ──▶ packages/design_system (desig
 ```
 
 ### 厳守すべき依存制約
-- **`packages/design_system`**: **外部パッケージ依存ゼロ**（`flutter` SDK のみ）。`shared_preferences`、`url_launcher`、`widgetbook`、`riverpod` への依存を物理的に禁止する。
+- **`packages/design_system`**: 原則 **外部パッケージ依存ゼロ**（`flutter` SDK のみ。ただし Stitch 32 種オーナメントのベクター描画用に `flutter_svg` のみ例外許可）。`shared_preferences`、`url_launcher`、`widgetbook`、`riverpod` への依存を物理的に禁止する。
 - **`apps/widgetbook`**: `design_system` と `widgetbook` のみに依存する。**`apps/app`（`advent_door`）への依存をゼロ** に保ち、ビジネスロジックや `SharedPreferences` を引き込まずに Pure View / コンポーネントをカタログ化できるようにする。
 - **`apps/app`**: `design_system`、`shared_preferences`、`url_launcher` に依存する。`widgetbook` には依存しない。
 
