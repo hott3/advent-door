@@ -142,6 +142,17 @@ class AdventCalendarView extends StatelessWidget {
                                         theme.adventTypography.displayMdMobile,
                                   ),
                                 ),
+                                if (headerTrailing != null) headerTrailing!,
+                                if (onShareTap != null)
+                                  IconButton(
+                                    onPressed: onShareTap,
+                                    tooltip: 'シェア',
+                                    icon: Icon(
+                                      Icons.ios_share_rounded,
+                                      size: 20,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
                                 Container(
                                   padding: EdgeInsets.symmetric(
                                     horizontal: spacing.sm,

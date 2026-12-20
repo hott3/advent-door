@@ -10,17 +10,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Production page binding [AdventCalendarViewModel] to [AdventCalendarView],
-/// modal dialogs/sheets, and a debug-only date slider.
-class AdventCalendarPage extends StatelessWidget {
+/// Production page binding [AdventCalendarViewModel] to [AdventCalendarView]
+/// (Stitch 1:1 ornament grid + inline [DayInspectorCard]), modal dialogs/sheets,
+/// Light/Dark toggle, and a debug-only date slider.
+class AdventCalendarPage extends StatefulWidget {
   const AdventCalendarPage({
     super.key,
     required this.viewModel,
     this.onLaunchUri,
+    this.isDarkMode = false,
+    this.onToggleTheme,
   });
 
   final AdventCalendarViewModel viewModel;
   final Future<bool> Function(Uri uri)? onLaunchUri;
+  final bool isDarkMode;
+  final VoidCallback? onToggleTheme;
+
+  @override
+  State<AdventCalendarPage> createState() => _AdventCalendarPageState();
+}
+
+class _AdventCalendarPageState extends State<AdventCalendarPage> {
+  int? _selectedDay;
+
+  AdventCalendarViewModel get viewModel => widget.viewModel;
 
   @override
   Widget build(BuildContext context) {
@@ -28,25 +42,67 @@ class AdventCalendarPage extends StatelessWidget {
       listenable: viewModel,
       builder: (context, _) {
         final items = viewModel.days.map(_toUiItem).toList(growable: false);
+        final activeDay = (_selectedDay ?? viewModel.effectiveDate.day)
+            .clamp(1, items.length);
+        final selectedItem = items[activeDay - 1];
 
         return Column(
           children: [
-            if (kDebugMode) _DebugClockBar(viewModel: viewModel),
+            if (kDebugMode)
+              _DebugClockBar(
+                viewModel: viewModel,
+                onDateChanged: (day) => setState(() => _selectedDay = day),
+              ),
             Expanded(
               child: AdventCalendarView(
                 items: items,
                 openedCount: viewModel.completedCount,
                 totalCount: AdventCalendarViewModel.totalDays,
-                onDoorTap: (item) => unawaited(_openEntryDialog(context, item)),
+                selectedItem: selectedItem,
+                onDoorTap: (item) => setState(() => _selectedDay = item.day),
                 onShareTap: () => unawaited(_openShareSheet(context)),
-                headerTrailing: viewModel.canShowPwaInstall
-                    ? IconButton(
+                onSaveSelected: (url, {title, memo}) => unawaited(
+                  _handleInlineSaveEntry(
+                    pageContext: context,
+                    day: selectedItem.day,
+                    url: url,
+                    title: title,
+                    memo: memo,
+                  ),
+                ),
+                onEditSelected: () =>
+                    unawaited(_openEntryDialog(context, selectedItem)),
+                onOpenSelected: selectedItem.url != null
+                    ? () => unawaited(_launchArticleUrl(selectedItem.url!))
+                    : null,
+                headerTrailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.onToggleTheme != null)
+                      IconButton(
+                        onPressed: widget.onToggleTheme,
+                        tooltip: widget.isDarkMode
+                            ? 'ライトテーマへ切替'
+                            : 'ダークテーマへ切替',
+                        icon: Icon(
+                          widget.isDarkMode
+                              ? Icons.light_mode_rounded
+                              : Icons.dark_mode_rounded,
+                          size: 20,
+                        ),
+                      ),
+                    if (viewModel.canShowPwaInstall)
+                      IconButton(
                         onPressed: () =>
                             unawaited(_openPwaInstallDialog(context)),
-                        icon: const Icon(Icons.add_to_home_screen_rounded),
+                        icon: const Icon(
+                          Icons.add_to_home_screen_rounded,
+                          size: 20,
+                        ),
                         tooltip: 'ホーム画面に追加',
-                      )
-                    : null,
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -74,6 +130,27 @@ class AdventCalendarPage extends StatelessWidget {
       AdventDayStatus.pastRegistered => AdventDoorStatus.pastRegistered,
       AdventDayStatus.futureLocked => AdventDoorStatus.futureLocked,
     };
+  }
+
+  Future<void> _handleInlineSaveEntry({
+    required BuildContext pageContext,
+    required int day,
+    required String url,
+    String? title,
+    String? memo,
+  }) async {
+    final saved = await viewModel.saveEntry(
+      day: day,
+      url: url,
+      title: title,
+      memo: memo,
+    );
+    if (saved && viewModel.pendingAutoPwaPrompt && pageContext.mounted) {
+      await viewModel.consumeAutoPwaPrompt();
+      if (pageContext.mounted) {
+        await _openPwaInstallDialog(pageContext);
+      }
+    }
   }
 
   Future<void> _openEntryDialog(
@@ -241,7 +318,19 @@ class AdventCalendarPage extends StatelessWidget {
     if (uri == null) {
       return;
     }
-    final launcher = onLaunchUri;
+    await _launchUri(uri);
+  }
+
+  Future<void> _launchArticleUrl(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null || !uri.hasScheme) {
+      return;
+    }
+    await _launchUri(uri);
+  }
+
+  Future<void> _launchUri(Uri uri) async {
+    final launcher = widget.onLaunchUri;
     if (launcher != null) {
       await launcher(uri);
       return;
@@ -253,20 +342,22 @@ class AdventCalendarPage extends StatelessWidget {
 class _DebugClockBar extends StatelessWidget {
   const _DebugClockBar({
     required this.viewModel,
+    required this.onDateChanged,
   });
 
   final AdventCalendarViewModel viewModel;
+  final ValueChanged<int> onDateChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.adventColors;
+    final cs = theme.colorScheme;
     final spacing = theme.adventSpacing;
     final effectiveDate = viewModel.effectiveDate;
     final isOverridden = viewModel.debugDate != null;
 
     return Material(
-      color: colors.doorClosedSurface,
+      color: cs.surfaceContainer,
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -278,9 +369,8 @@ class _DebugClockBar extends StatelessWidget {
             children: [
               Text(
                 'DEBUG 12/${effectiveDate.day}',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: colors.ornamentGlow,
-                  fontWeight: FontWeight.w700,
+                style: theme.adventTypography.monoSm.copyWith(
+                  color: cs.primary,
                 ),
               ),
               Expanded(
@@ -291,18 +381,25 @@ class _DebugClockBar extends StatelessWidget {
                   divisions: AdventCalendarViewModel.totalDays - 1,
                   label: '12/${effectiveDate.day}',
                   onChanged: (value) {
+                    final day = value.round();
                     viewModel.setDebugDate(
                       DateTime(
                         effectiveDate.year,
                         DateTime.december,
-                        value.round(),
+                        day,
                       ),
                     );
+                    onDateChanged(day);
                   },
                 ),
               ),
               TextButton(
-                onPressed: isOverridden ? viewModel.clearDebugDate : null,
+                onPressed: isOverridden
+                    ? () {
+                        viewModel.clearDebugDate();
+                        onDateChanged(viewModel.effectiveDate.day);
+                      }
+                    : null,
                 child: const Text('リセット'),
               ),
             ],
